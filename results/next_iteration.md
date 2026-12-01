@@ -1,10 +1,10 @@
 # Next iteration feedback
 
-Run: 20261201T210529_217455Z
+Run: 20261201T211353_303988Z
 Engineering release: **BLOCKED**
 Test system functional: **True**
 Counts: {'PASS': 208, 'FAIL': 0, 'BLOCKED': 14, 'ERROR': 0}
-Full log: `logs/ci_20261201T210529_217455Z.log`
+Full log: `logs/ci_20261201T211353_303988Z.log`
 
 A passing test harness does not override failed geometry, analysis or physical evidence.
 

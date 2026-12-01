@@ -1,4 +1,6 @@
-# Beam wall mount v1
+# Beam wall mount v2 package
+
+This v2 package adds evidence-aware press-fit qualification to the reconstructed v1 design. Its historical CAD, FEM results, report, and frozen v1 requirements retain their original version labels. Read `V2_PACKAGE.md` for the exact changes and verification limits.
 
 This project reconstructs the 400 mm purchased aluminum beam and two printed press-fit wall brackets from the conversation and the surviving v0 engineering report. The original v0 CAD, scripts and solver files were unavailable. **These are newly generated v1 artifacts, not recovered v0 files.** The source report and reconstruction record are retained in `evidence/`.
 
@@ -19,6 +21,7 @@ The service-load scope is a quasistatic 10 N force in any direction and at any s
 
 | Path | Purpose |
 | --- | --- |
+| `V2_PACKAGE.md`, `package_version.json` | v2 scope, provenance and packaging record |
 | `requirement.md`, `frozen_requirements.sha256` | Reconstructed, extended v1 requirements and frozen checksum |
 | `AI_REFERENCE.md` | Short guide for another AI or engineer |
 | `config/design.json` | Authoritative dimensions, loads, material inputs and unchanged numerical acceptance limits |

@@ -1,9 +1,9 @@
 {
   "schema": "beam-wall-mount-ci-v1",
   "version": "v1",
-  "run_id": "20261201T210529_217455Z",
+  "run_id": "20261201T211353_303988Z",
   "mode": "audit",
-  "completed_at": "2026-12-01T21:06:05.278316+00:00",
+  "completed_at": "2026-12-01T21:14:29.854261+00:00",
   "test_system_functional": true,
   "unit_tests_run": 51,
   "engineering_release": "BLOCKED",
@@ -18,7 +18,7 @@
     "BLOCKED": 14,
     "ERROR": 0
   },
-  "log_file": "logs/ci_20261201T210529_217455Z.log",
+  "log_file": "logs/ci_20261201T211353_303988Z.log",
   "tool_versions": {
     "cadquery": "2.7.0",
     "cadquery-ocp": "7.8.1.1.post1",
@@ -42,9 +42,9 @@
         "test_*.py",
         "-v"
       ],
-      "started_at": "2026-12-01T21:05:31.632129+00:00",
-      "finished_at": "2026-12-01T21:05:41.293514+00:00",
-      "duration_s": 9.661223876999884,
+      "started_at": "2026-12-01T21:13:55.552107+00:00",
+      "finished_at": "2026-12-01T21:14:04.876483+00:00",
+      "duration_s": 9.324107187999743,
       "returncode": 0,
       "execution_error": null,
       "name": "unit_and_negative_tests",
@@ -55,12 +55,12 @@
         "/usr/bin/python3",
         "scripts/build_cad.py",
         "--root",
-        "/workspace/scratch/84865269c3ed/newfork-v1",
+        "/workspace/scratch/84865269c3ed/beam-wall-mount-v2",
         "--validate-only"
       ],
-      "started_at": "2026-12-01T21:05:41.295351+00:00",
-      "finished_at": "2026-12-01T21:05:41.987412+00:00",
-      "duration_s": 0.6919092910000018,
+      "started_at": "2026-12-01T21:14:04.878342+00:00",
+      "finished_at": "2026-12-01T21:14:05.521932+00:00",
+      "duration_s": 0.6435163910000483,
       "returncode": 0,
       "execution_error": null,
       "name": "native_cad",
@@ -71,11 +71,11 @@
         "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
         "scripts/calculate.py",
         "--root",
-        "/workspace/scratch/84865269c3ed/newfork-v1"
+        "/workspace/scratch/84865269c3ed/beam-wall-mount-v2"
       ],
-      "started_at": "2026-12-01T21:05:41.990355+00:00",
-      "finished_at": "2026-12-01T21:05:42.039312+00:00",
-      "duration_s": 0.048913896999920325,
+      "started_at": "2026-12-01T21:14:05.523810+00:00",
+      "finished_at": "2026-12-01T21:14:05.576432+00:00",
+      "duration_s": 0.05257818799964298,
       "returncode": 0,
       "execution_error": null,
       "name": "calculations",
@@ -86,11 +86,11 @@
         "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
         "scripts/check_geometric_fit.py",
         "--root",
-        "/workspace/scratch/84865269c3ed/newfork-v1"
+        "/workspace/scratch/84865269c3ed/beam-wall-mount-v2"
       ],
-      "started_at": "2026-12-01T21:05:42.040742+00:00",
-      "finished_at": "2026-12-01T21:05:48.427916+00:00",
-      "duration_s": 6.387099729000056,
+      "started_at": "2026-12-01T21:14:05.577765+00:00",
+      "finished_at": "2026-12-01T21:14:12.952881+00:00",
+      "duration_s": 7.375039271999867,
       "returncode": 2,
       "execution_error": null,
       "name": "geometric_fit",
@@ -101,12 +101,12 @@
         "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
         "scripts/run_fem.py",
         "--root",
-        "/workspace/scratch/84865269c3ed/newfork-v1",
+        "/workspace/scratch/84865269c3ed/beam-wall-mount-v2",
         "--audit"
       ],
-      "started_at": "2026-12-01T21:05:48.431341+00:00",
-      "finished_at": "2026-12-01T21:06:04.954834+00:00",
-      "duration_s": 16.523422368999945,
+      "started_at": "2026-12-01T21:14:12.958344+00:00",
+      "finished_at": "2026-12-01T21:14:29.548186+00:00",
+      "duration_s": 16.589689548000024,
       "returncode": 0,
       "execution_error": null,
       "name": "fem",
@@ -210,7 +210,7 @@
       "criterion": "All three mandatory test modules executed; at least 20 tests; exit 0",
       "next_action": "",
       "evidence": [
-        "logs/ci_20261201T210529_217455Z.log"
+        "logs/ci_20261201T211353_303988Z.log"
       ]
     },
     {
@@ -514,7 +514,7 @@
       "next_action": "",
       "evidence": [
         "results/freecad_validation.json",
-        "logs/ci_20261201T210529_217455Z.log"
+        "logs/ci_20261201T211353_303988Z.log"
       ]
     },
     {
@@ -796,7 +796,7 @@
       "next_action": "",
       "evidence": [
         "results/calculations.json",
-        "logs/ci_20261201T210529_217455Z.log"
+        "logs/ci_20261201T211353_303988Z.log"
       ]
     },
     {
@@ -2303,7 +2303,7 @@
       "next_action": "",
       "evidence": [
         "results/geometric_fit.json",
-        "logs/ci_20261201T210529_217455Z.log"
+        "logs/ci_20261201T211353_303988Z.log"
       ]
     },
     {
@@ -4099,7 +4099,7 @@
       "next_action": "",
       "evidence": [
         "results/fem_audit.json",
-        "logs/ci_20261201T210529_217455Z.log"
+        "logs/ci_20261201T211353_303988Z.log"
       ]
     },
     {
@@ -5051,7 +5051,7 @@
       "criterion": null,
       "next_action": "",
       "evidence": [
-        "logs/ci_20261201T210529_217455Z.log"
+        "logs/ci_20261201T211353_303988Z.log"
       ]
     },
     {
@@ -5804,5 +5804,5 @@
     "Test-system functionality is separate from engineering acceptance.",
     "Reconstructed v1 results never reuse historical v0 values as new evidence."
   ],
-  "log_sha256": "32218ee7ba43b13f494013bf3d488b94ba2366b9fd4ab41d7869cc891b2eb7f5"
+  "log_sha256": "e27e4d20f6fab3a3d7d37a9046f9bb3f8324712a932c2eefecd1cba7d29a292e"
 }

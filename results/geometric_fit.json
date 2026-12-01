@@ -1,7 +1,7 @@
 {
   "schema": "cadquery-occt-fit-v1",
   "version": "v1",
-  "created_utc": "2026-12-01T21:05:48.163608+00:00",
+  "created_utc": "2026-12-01T21:14:12.608239+00:00",
   "execution_complete": true,
   "source_provenance": "Independent audit of reconstructed v1 delivered STEP files; no original v0 geometry recovered.",
   "versions": {

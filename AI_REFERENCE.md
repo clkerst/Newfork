@@ -1,4 +1,6 @@
-# AI reference for beam wall mount v1
+# AI reference for beam wall mount v2 package
+
+Read `V2_PACKAGE.md` for the v2 delta. The CAD, report, requirements and numerical evidence below are retained from v1; no new physical qualification has been performed.
 
 ## Purpose and origin
 

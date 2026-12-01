@@ -1,5 +1,12 @@
 # Version history
 
+## v2 fit qualification and package on 1 December 2026
+
+- Preserved the v1 design, CAD, FEM evidence, frozen requirements and native report as historical v1 artifacts.
+- Replaced two unconditional fit BLOCKED decisions with evidence-aware measured-lot geometry and two-end force checks. Missing measurements and proof remain BLOCKED.
+- Added eight geometry/evidence tests. The local audit on the v2 source passed all 51 unit tests and retained the 208 original PASS checks; physical qualification is still BLOCKED pending actual measurements.
+- Updated the static manifest and report source hashes, and created a separately verified v2 archive. The hosted FreeCAD installation is outside this version's scope.
+
 ## v1 reconstructed revision on 19 November 2026
 
 - Reconstructed the project from the conversation and surviving v0 Google Doc. Original v0 archive bytes were not recovered; its quoted SHA is retained only as historical provenance.

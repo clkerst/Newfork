@@ -1,0 +1,10 @@
+{
+  "package_version": "v2",
+  "repository": "clkerst/Newfork",
+  "parent_branch": "v1-fit-qualification",
+  "parent_commit": "3729443c3ee26a933c0e2ff236dc49aa28c38aab",
+  "inherited_design_version": "v1",
+  "frozen_requirements_version": "v1",
+  "physical_qualification_status": "BLOCKED",
+  "hosted_freecad_workflow_change": false
+}
