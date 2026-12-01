@@ -1,7 +1,7 @@
 {
   "schema": "cadquery-occt-fit-v1",
   "version": "v1",
-  "created_utc": "2026-11-19T21:27:01.198573+00:00",
+  "created_utc": "2026-12-01T21:05:48.163608+00:00",
   "execution_complete": true,
   "source_provenance": "Independent audit of reconstructed v1 delivered STEP files; no original v0 geometry recovered.",
   "versions": {
@@ -31,8 +31,10 @@
   },
   "input_hashes": {
     "config/design.json": "661e7c8867ebeb7ec83fc6428820558042b8b492b1e8f701d6fec8c219b92828",
+    "config/physical_acceptance.json": "569e1a5d51c1ff9e59b702a3cda8702c2dd705a71052ad88fe6227991ea827a0",
     "cad/geometry_manifest.json": "f18647eee463420d1f4063c83c52787863fa522f63e9fd1a3d3113f1fc34e02e",
-    "scripts/check_geometric_fit.py": "38eef5d65622f5dd5b295cebd56295f5e34ab49d687fd4ec656bb70de8f9604e",
+    "scripts/check_geometric_fit.py": "c51b467cce0d94a687c6a54ed961a0cc494e379ec1bd030edf64b5d17ba0bf1f",
+    "scripts/ci_support.py": "788daddaf6d66e993283d38d5616b3a6608c4fa2b162885a24589ef995dee84b",
     "cad/beam_400mm.step": "8f476e9ee1b0b50fd539c61d5dbc157d0d2695c541a2656530a4db73f633bd70",
     "cad/bracket.step": "5a9e8dd1ff6c80e67037288e1e38b30d001625ef17a636e07d0fae1b21234cc0",
     "cad/bracket_structural_core_only.step": "4b26c57c6d842352867fb5ec1b2bbe0d75cbca81fd96007dc9f64a497e11c688",
@@ -1460,18 +1462,17 @@
         "R15"
       ],
       "status": "BLOCKED",
-      "message": "The fixed nominal plug does not fit every allowed catalogue opening; actual purchased tube dimensions are not measured.",
+      "message": "Actual end openings, corner radii, matching printed coupon and dated evidence are incomplete.",
       "observed": {
-        "minimum_catalogue_opening_mm": 30.708600000000004,
-        "nominal_core_mm": 31.55,
-        "hypothetical_minimum_opening_collision_mm3": 1311.1048187999945,
-        "all_catalogue_extremes_fit": false
+        "openings_mm": null,
+        "inner_corner_radii_mm": null
       },
-      "criterion": "Actual measured tube opening and selected fit coupon must demonstrate geometric fit; nominal STEP PASS alone cannot approve the purchased lot.",
-      "next_action": "Measure both flats and corners at both tube ends, select/rebuild coupons and adapt plug core/rib dimensions to those observations; rerun this checker.",
+      "criterion": "Dated, evidenced minimum opening and maximum inner corner radius over each 30 mm engagement, plus a matching measured fit coupon.",
+      "next_action": "Measure both flats and the maximum inner corner radius along each insertion length; print and measure a coupon matching the bracket and record both-end fit.",
       "evidence": [
-        "config/design.json",
-        "config/physical_acceptance.json"
+        "config/physical_acceptance.json",
+        "cad/bracket_structural_core_only.step",
+        "cad/bracket_right_structural_core_only.step"
       ]
     },
     {
@@ -1482,10 +1483,10 @@
         "R15"
       ],
       "status": "BLOCKED",
-      "message": "CAD does not establish insertion force, rib crushing, retention, printed shrinkage or creep.",
+      "message": "Measured insertion and retention at both ends, predetermined limits, print qualification and sustained-load evidence are required.",
       "observed": null,
-      "criterion": "Authentic print, insertion, retention and sustained-load evidence.",
-      "next_action": "Print qualified material, measure openings and coupons, record insertion/retention/proof and environmental tests before release.",
+      "criterion": "Dated evidence with both-end forces and engineer-defined limits.",
+      "next_action": "Complete the physical test plan and retain measured forces, print records and sustained-load observations for both ends.",
       "evidence": [
         "config/physical_acceptance.json",
         "manufacturing/PRINT_AND_ASSEMBLY.md"

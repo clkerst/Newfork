@@ -1,10 +1,10 @@
 # Next iteration feedback
 
-Run: 20261119T212645_389218Z
+Run: 20261201T210529_217455Z
 Engineering release: **BLOCKED**
 Test system functional: **True**
 Counts: {'PASS': 208, 'FAIL': 0, 'BLOCKED': 14, 'ERROR': 0}
-Full log: `logs/ci_20261119T212645_389218Z.log`
+Full log: `logs/ci_20261201T210529_217455Z.log`
 
 A passing test harness does not override failed geometry, analysis or physical evidence.
 
@@ -13,19 +13,19 @@ A passing test harness does not override failed geometry, analysis or physical e
 ### geometric_fit:fit:catalogue_tolerance_qualification
 
 Status: **BLOCKED**; requirements: R03, R15.
-The fixed nominal plug does not fit every allowed catalogue opening; actual purchased tube dimensions are not measured.
-Observed: `{"minimum_catalogue_opening_mm": 30.708600000000004, "nominal_core_mm": 31.55, "hypothetical_minimum_opening_collision_mm3": 1311.1048187999945, "all_catalogue_extremes_fit": false}`
-Criterion: `"Actual measured tube opening and selected fit coupon must demonstrate geometric fit; nominal STEP PASS alone cannot approve the purchased lot."`
-**Next action:** Measure both flats and corners at both tube ends, select/rebuild coupons and adapt plug core/rib dimensions to those observations; rerun this checker.
-Evidence: `config/design.json`, `config/physical_acceptance.json`
+Actual end openings, corner radii, matching printed coupon and dated evidence are incomplete.
+Observed: `{"openings_mm": null, "inner_corner_radii_mm": null}`
+Criterion: `"Dated, evidenced minimum opening and maximum inner corner radius over each 30 mm engagement, plus a matching measured fit coupon."`
+**Next action:** Measure both flats and the maximum inner corner radius along each insertion length; print and measure a coupon matching the bracket and record both-end fit.
+Evidence: `config/physical_acceptance.json`, `cad/bracket_structural_core_only.step`, `cad/bracket_right_structural_core_only.step`
 
 ### geometric_fit:fit:physical_press_fit
 
 Status: **BLOCKED**; requirements: R03, R05, R15.
-CAD does not establish insertion force, rib crushing, retention, printed shrinkage or creep.
+Measured insertion and retention at both ends, predetermined limits, print qualification and sustained-load evidence are required.
 Observed: `null`
-Criterion: `"Authentic print, insertion, retention and sustained-load evidence."`
-**Next action:** Print qualified material, measure openings and coupons, record insertion/retention/proof and environmental tests before release.
+Criterion: `"Dated evidence with both-end forces and engineer-defined limits."`
+**Next action:** Complete the physical test plan and retain measured forces, print records and sustained-load observations for both ends.
 Evidence: `config/physical_acceptance.json`, `manufacturing/PRINT_AND_ASSEMBLY.md`
 
 ### physical:beam_length_mm

@@ -13,6 +13,8 @@ from datetime import datetime,timezone
 from importlib.metadata import version
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT/'scripts'))
+from ci_support import validate_record
 
 def sha(path):return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 def record(id,requirements,status,message,observed=None,criterion=None,next_action='',evidence=None):
@@ -108,9 +110,51 @@ def rounded_tube(outer,inner,ro,ri,length,x):
     b=cq.Workplane('YZ',origin=(x-1,0,0)).rect(inner,inner).extrude(length+2).edges('|X').fillet(ri).val()
     return cut_shape(a,b)
 
+def finite_positive(value):
+    return isinstance(value,(int,float)) and not isinstance(value,bool) and math.isfinite(value) and value>0
+
+def fit_evidence_checks(root,cfg,core,rcore):
+    """Compare delivered cores with measured end profiles; leave real press-fit proof to recorded tests."""
+    root=Path(root);a=json.loads((root/'config/physical_acceptance.json').read_text())
+    b=cfg['beam'];c=cfg['bracket'];asm=cfg['assembly'];tol=cfg['acceptance']['geometry_volume_tolerance_mm3']
+    criterion='Dated, evidenced minimum opening and maximum inner corner radius over each 30 mm engagement, plus a matching measured fit coupon.'
+    common=['config/physical_acceptance.json','cad/bracket_structural_core_only.step','cad/bracket_right_structural_core_only.step']
+    openings=a.get('tube_openings_both_ends_mm');radii=a.get('tube_inner_corner_radii_both_ends_mm');coupon=a.get('selected_fit_coupon')
+    provenance=validate_record(root,{'status':'PASS','operator':a.get('operator'),'date':a.get('test_date'),'evidence_files':a.get('evidence_files',[])})[0]=='PASS'
+    ready=provenance and isinstance(openings,list) and len(openings)==2 and all(isinstance(row,list) and len(row)==2 and all(finite_positive(v) for v in row) for row in openings)
+    ready=ready and isinstance(radii,list) and len(radii)==2 and all(finite_positive(v) for v in radii)
+    ready=ready and isinstance(coupon,dict) and validate_record(root,coupon)[0]=='PASS'
+    ready=ready and finite_positive(coupon.get('nominal_envelope_mm')) and finite_positive(coupon.get('measured_envelope_mm')) and finite_positive(coupon.get('measured_bracket_envelope_mm')) and coupon.get('fit_confirmed_both_ends') is True and coupon.get('same_print_batch_as_brackets') is True
+    if not ready:
+        fit=record('fit:catalogue_tolerance_qualification',['R03','R15'],'BLOCKED','Actual end openings, corner radii, matching printed coupon and dated evidence are incomplete.',{'openings_mm':openings,'inner_corner_radii_mm':radii},criterion,'Measure both flats and the maximum inner corner radius along each insertion length; print and measure a coupon matching the bracket and record both-end fit.',common)
+    elif abs(coupon['nominal_envelope_mm']-c['rib_envelope_mm'])>cfg['acceptance']['dimension_tolerance_mm'] or not any(abs(coupon['nominal_envelope_mm']-n)<=cfg['acceptance']['dimension_tolerance_mm'] for n in c['fit_coupon_envelopes_mm']):
+        fit=record('fit:catalogue_tolerance_qualification',['R03','R15'],'FAIL','Selected coupon does not represent the delivered bracket rib envelope.',coupon,criterion,'Select and test a coupon with the same nominal envelope as the bracket; revise/rebuild the bracket if required.',common)
+    elif any(r>=min(row)/2 or max(row)>=b['outer_mm']+b['outer_tolerance_mm'] for row,r in zip(openings,radii)):
+        fit=record('fit:catalogue_tolerance_qualification',['R03','R15'],'FAIL','Measured cross-section cannot be modeled as a rounded tube within the catalogue outer dimension.',{'openings_mm':openings,'inner_corner_radii_mm':radii},criterion,'Recheck the tube profile and supplier identification; revise the model if the part is outside specification.',common)
+    else:
+        cq,*_=engines();out=[]
+        for side,(dims,r,shape) in enumerate(zip(openings,radii,[core,rcore])):
+            outer=cq.Workplane('YZ',origin=(asm['beam_start_x_mm'],0,0)).rect(b['outer_mm']+b['outer_tolerance_mm'],b['outer_mm']+b['outer_tolerance_mm']).extrude(b['length_mm']).val()
+            opening=cq.Workplane('YZ',origin=(asm['beam_start_x_mm']-1,0,0)).rect(*dims).extrude(b['length_mm']+2).edges('|X').fillet(r).val()
+            tube=cut_shape(outer,opening);overlap=volume(common_shape(shape,tube));clearance=distance(shape,tube)
+            out.append({'end':['left','right'][side],'opening_mm':dims,'maximum_inner_corner_radius_mm':r,'core_collision_mm3':overlap,'minimum_core_clearance_mm':clearance})
+        ok=all(q['core_collision_mm3']<=tol and q['minimum_core_clearance_mm']+1e-8>=cfg['acceptance']['minimum_core_clearance_mm'] for q in out)
+        fit=record('fit:catalogue_tolerance_qualification',['R03','R15'],'PASS' if ok else 'FAIL','Delivered cores compared with conservative measured tube-end profiles.',out,{'maximum_collision_mm3':tol,'minimum_core_clearance_mm':cfg['acceptance']['minimum_core_clearance_mm']},'Revise the plug core to suit measured openings, regenerate CAD/STL/FEM and retest both ends.' if not ok else '',common)
+    physical=a.get('press_fit_insertion_and_retention');related=['selected_fit_coupon','printed_process_and_material','sustained_load_environment']
+    records_ok=provenance and all(validate_record(root,a.get(key))[0]=='PASS' for key in related+['press_fit_insertion_and_retention'])
+    values_ok=records_ok and isinstance(physical.get('insertion_force_N_both_ends'),list) and isinstance(physical.get('retention_force_N_both_ends'),list)
+    values_ok=values_ok and all(len(physical[k])==2 and all(finite_positive(x) for x in physical[k]) for k in ['insertion_force_N_both_ends','retention_force_N_both_ends'])
+    values_ok=values_ok and all(finite_positive(physical.get(k)) for k in ['maximum_insertion_force_N','minimum_retention_force_N'])
+    if not values_ok or fit['status']=='BLOCKED':
+        press=record('fit:physical_press_fit',['R03','R05','R15'],'BLOCKED','Measured insertion and retention at both ends, predetermined limits, print qualification and sustained-load evidence are required.',None,'Dated evidence with both-end forces and engineer-defined limits.', 'Complete the physical test plan and retain measured forces, print records and sustained-load observations for both ends.', ['config/physical_acceptance.json','manufacturing/PRINT_AND_ASSEMBLY.md'])
+    else:
+        ok=fit['status']=='PASS' and all(x<=physical['maximum_insertion_force_N'] for x in physical['insertion_force_N_both_ends']) and all(x>=physical['minimum_retention_force_N'] for x in physical['retention_force_N_both_ends'])
+        press=record('fit:physical_press_fit',['R03','R05','R15'],'PASS' if ok else 'FAIL','Measured both-end press-fit forces compared with documented limits and geometry.',{'insertion_force_N_both_ends':physical['insertion_force_N_both_ends'],'retention_force_N_both_ends':physical['retention_force_N_both_ends'],'catalogue_fit_status':fit['status']},{'maximum_insertion_force_N':physical['maximum_insertion_force_N'],'minimum_retention_force_N':physical['minimum_retention_force_N']},'Correct the bracket rib/core or the physical test plan, then retest the assembled parts.' if not ok else '', ['config/physical_acceptance.json','manufacturing/PRINT_AND_ASSEMBLY.md'])
+    return fit,press
+
 def run(root):
     root=Path(root);cfg=json.loads((root/'config/design.json').read_text());manifest=json.loads((root/'cad/geometry_manifest.json').read_text());b=cfg['beam'];c=cfg['bracket'];a=cfg['anchors'];asm=cfg['assembly'];tol=cfg['acceptance']['geometry_volume_tolerance_mm3'];dtol=cfg['acceptance']['dimension_tolerance_mm']
-    cq,OCP,*_=engines();checks=[];inputs=['config/design.json','cad/geometry_manifest.json','scripts/check_geometric_fit.py']
+    cq,OCP,*_=engines();checks=[];inputs=['config/design.json','config/physical_acceptance.json','cad/geometry_manifest.json','scripts/check_geometric_fit.py','scripts/ci_support.py']
     names=['beam_400mm','bracket','bracket_structural_core_only','bracket_added_ribs','bracket_right','bracket_right_structural_core_only','sleeves','retention_washers','anchor_shanks_simplified','assembly']
     shapes={}
     for name in names:
@@ -189,12 +233,10 @@ def run(root):
     vals={'minimum_sleeve_radial_clearance_mm':(c['bolt_bore_mm']-(a['sleeve_od_mm']+a['sleeve_od_tolerance_mm']))/2,'minimum_shank_diametral_clearance_mm':a['sleeve_id_mm']-a['sleeve_id_tolerance_mm']-a['thread_diameter_mm'],'minimum_sleeve_projection_mm':a['sleeve_length_mm']-a['sleeve_length_tolerance_mm']-c['plate_thickness_mm'],'minimum_washer_radial_overlap_mm':(a.get('washer_od_min_mm',a['washer_od_mm'])-c['bolt_bore_mm'])/2,'maximum_fixture_stack_mm':a['sleeve_length_mm']+a['sleeve_length_tolerance_mm']+a['washer_thickness_mm']+a['washer_thickness_tolerance_mm'],'nominal_washer_to_plate_gap_mm':a['sleeve_length_mm']-c['plate_thickness_mm']}
     ok=vals['minimum_sleeve_radial_clearance_mm']>0 and vals['minimum_shank_diametral_clearance_mm']>0 and vals['minimum_sleeve_projection_mm']+1e-8>=a['minimum_sleeve_projection_mm'] and vals['minimum_washer_radial_overlap_mm']>0 and vals['maximum_fixture_stack_mm']<=a['max_fixture_mm']
     checks.append(record('hardware:tolerance_stack',['R04','R15'],'PASS' if ok else 'FAIL','Supplier hardware tolerance stack screened against nominal printed plate; actual printed dimensions remain unmeasured.',vals,{'minimum_projection_mm':a['minimum_sleeve_projection_mm'],'maximum_fixture_mm':a['max_fixture_mm'],'positive_clearances_required':True},'Choose a compatible sleeve/washer stack and measure every printed plate before tightening anchors.',['config/design.json','cad/sleeves.step','cad/retention_washers.step']))
-    min_outer=b['outer_mm']-b['outer_tolerance_mm'];max_wall=b['wall_mm']+b['wall_tolerance_mm'];min_open=min_outer-2*max_wall
-    worst=rounded_tube(min_outer,min_open,b['outer_radius_mm'],b['inner_radius_mm']+b['radius_tolerance_mm'],b['length_mm'],asm['beam_start_x_mm']);wv=volume(common_shape(core,worst))
-    checks.append(record('fit:catalogue_tolerance_qualification',['R03','R15'],'BLOCKED','The fixed nominal plug does not fit every allowed catalogue opening; actual purchased tube dimensions are not measured.',{'minimum_catalogue_opening_mm':min_open,'nominal_core_mm':c['plug_core_mm'],'hypothetical_minimum_opening_collision_mm3':wv,'all_catalogue_extremes_fit':wv<=tol},'Actual measured tube opening and selected fit coupon must demonstrate geometric fit; nominal STEP PASS alone cannot approve the purchased lot.','Measure both flats and corners at both tube ends, select/rebuild coupons and adapt plug core/rib dimensions to those observations; rerun this checker.',['config/design.json','config/physical_acceptance.json']))
-    checks.append(record('fit:physical_press_fit',['R03','R05','R15'],'BLOCKED','CAD does not establish insertion force, rib crushing, retention, printed shrinkage or creep.',None,'Authentic print, insertion, retention and sustained-load evidence.','Print qualified material, measure openings and coupons, record insertion/retention/proof and environmental tests before release.',['config/physical_acceptance.json','manufacturing/PRINT_AND_ASSEMBLY.md']))
+    checks.extend(fit_evidence_checks(root,cfg,core,rcore))
     counts={s:sum(q['status']==s for q in checks) for s in ['PASS','FAIL','BLOCKED','ERROR']}
-    result={'schema':'cadquery-occt-fit-v1','version':'v1','created_utc':datetime.now(timezone.utc).isoformat(),'execution_complete':True,'source_provenance':'Independent audit of reconstructed v1 delivered STEP files; no original v0 geometry recovered.','versions':{'CadQuery':version('cadquery'),'cadquery-ocp_distribution':version('cadquery-ocp'),'OCP':OCP.__version__,'OpenCASCADE_kernel':'.'.join(OCP.__version__.split('.')[:3])},'kernel_operations':['BRepCheck_Analyzer','BRepCheck_Shell','BRepAlgoAPI_Common','BRepAlgoAPI_Cut','BRepExtrema_DistShapeShape'],'actual_checked_solids':{n:len(s.Solids()) for n,s in shapes.items()},'input_hashes':{p:sha(root/p) for p in inputs},'checks':checks,'summary':counts,'nominal_geometry_pass':not counts['FAIL'] and not counts['ERROR'],'physical_fit_qualified':False}
+    nominal=[q for q in checks if q['id'] not in ['fit:catalogue_tolerance_qualification','fit:physical_press_fit']]
+    result={'schema':'cadquery-occt-fit-v1','version':'v1','created_utc':datetime.now(timezone.utc).isoformat(),'execution_complete':True,'source_provenance':'Independent audit of reconstructed v1 delivered STEP files; no original v0 geometry recovered.','versions':{'CadQuery':version('cadquery'),'cadquery-ocp_distribution':version('cadquery-ocp'),'OCP':OCP.__version__,'OpenCASCADE_kernel':'.'.join(OCP.__version__.split('.')[:3])},'kernel_operations':['BRepCheck_Analyzer','BRepCheck_Shell','BRepAlgoAPI_Common','BRepAlgoAPI_Cut','BRepExtrema_DistShapeShape'],'actual_checked_solids':{n:len(s.Solids()) for n,s in shapes.items()},'input_hashes':{p:sha(root/p) for p in inputs},'checks':checks,'summary':counts,'nominal_geometry_pass':all(q['status']=='PASS' for q in nominal),'physical_fit_qualified':any(q['id']=='fit:physical_press_fit' and q['status']=='PASS' for q in checks)}
     return result
 
 def main():
@@ -203,7 +245,7 @@ def main():
     except Exception as exc:
         result={'schema':'cadquery-occt-fit-v1','version':'v1','execution_complete':False,'versions':{},'input_hashes':{},'checks':[record('fit:execution',['R15'],'ERROR',f'{type(exc).__name__}: {exc}',None,'All mandatory actual geometry checks must execute.','Install the pinned CadQuery/OCP dependencies and restore every required STEP/input; rerun the actual checker.',['logs/ci_<run_id>.log'])],'traceback':traceback.format_exc(),'summary':{'PASS':0,'FAIL':0,'BLOCKED':0,'ERROR':1},'nominal_geometry_pass':False,'physical_fit_qualified':False}
     (root/'results/geometric_fit.json').write_text(json.dumps(result,indent=2)+'\n')
-    lines=['# CadQuery and Open CASCADE geometric fit audit','',f"Execution complete: **{result['execution_complete']}**. Nominal geometry pass: **{result['nominal_geometry_pass']}**. Physical fit qualified: **False**.",'','| Check | Status | Observation and next action |','| --- | --- | --- |']
+    lines=['# CadQuery and Open CASCADE geometric fit audit','',f"Execution complete: **{result['execution_complete']}**. Nominal geometry pass: **{result['nominal_geometry_pass']}**. Physical fit qualified: **{result['physical_fit_qualified']}**.",'','| Check | Status | Observation and next action |','| --- | --- | --- |']
     for q in result['checks']:
         txt=q['message']+(' Next: '+q['next_action'] if q['status']!='PASS' else '')
         lines.append('| '+q['id']+' | '+q['status']+' | '+txt.replace('|','/')+' |')

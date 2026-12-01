@@ -5,7 +5,7 @@ These test the detector. A successful negative control does not approve the
 engineering design or replace the full geometric-fit/physical-acceptance gates.
 """
 from __future__ import annotations
-import importlib.util,json,shutil,subprocess,sys,tempfile,unittest
+import copy,importlib.util,json,shutil,subprocess,sys,tempfile,unittest
 from pathlib import Path
 import cadquery as cq
 ROOT=Path(__file__).resolve().parents[1]
@@ -17,10 +17,85 @@ class ActualKernelFitTests(unittest.TestCase):
     def setUpClass(cls):
         cls.tube=cq.importers.importStep(str(ROOT/'cad/beam_400mm.step')).val()
         cls.core=cq.importers.importStep(str(ROOT/'cad/bracket_structural_core_only.step')).val()
+        cls.right_core=cq.importers.importStep(str(ROOT/'cad/bracket_right_structural_core_only.step')).val()
         cls.printed=cq.importers.importStep(str(ROOT/'cad/bracket.step')).val()
         cls.ribs=cq.importers.importStep(str(ROOT/'cad/bracket_added_ribs.step')).val()
         cls.right=cq.importers.importStep(str(ROOT/'cad/bracket_right.step')).val()
         cls.cfg=json.loads((ROOT/'config/design.json').read_text())
+
+    def qualification_fixture(self,root):
+        (root/'config').mkdir();(root/'measurements').mkdir()
+        (root/'measurements/fit.txt').write_text('Synthetic unit-test evidence only; never use for release.\n')
+        evidence={'status':'PASS','operator':'unit-test fixture','date':'2026-12-01','evidence_files':['measurements/fit.txt']}
+        a={'operator':'unit-test fixture','test_date':'2026-12-01','evidence_files':['measurements/fit.txt'],
+           'tube_openings_both_ends_mm':[[31.75,31.75],[31.75,31.75]],
+           'tube_inner_corner_radii_both_ends_mm':[1.5748,1.5748],
+           'selected_fit_coupon':dict(evidence,nominal_envelope_mm=31.85,measured_envelope_mm=31.85,measured_bracket_envelope_mm=31.85,fit_confirmed_both_ends=True,same_print_batch_as_brackets=True)}
+        return a,evidence
+
+    def check_fixture(self,root,a):
+        (root/'config/physical_acceptance.json').write_text(json.dumps(a))
+        return fit.fit_evidence_checks(root,self.cfg,self.core,self.right_core)
+
+    def test_missing_measured_fit_remains_blocked(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);(root/'config').mkdir()
+            shutil.copy2(ROOT/'config/physical_acceptance.json',root/'config/physical_acceptance.json')
+            geom,physical=fit.fit_evidence_checks(root,self.cfg,self.core,self.right_core)
+            self.assertEqual((geom['status'],physical['status']),('BLOCKED','BLOCKED'))
+
+    def test_both_measured_ends_clear_structural_core(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);a,_=self.qualification_fixture(root)
+            geom,physical=self.check_fixture(root,a)
+            self.assertEqual(geom['status'],'PASS',geom)
+            self.assertEqual(physical['status'],'BLOCKED')
+            self.assertEqual(len(geom['observed']),2)
+            self.assertTrue(all(q['minimum_core_clearance_mm']>=0.05 for q in geom['observed']))
+
+    def test_tight_end_fails_even_if_other_end_fits(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);a,_=self.qualification_fixture(root)
+            a['tube_openings_both_ends_mm'][1]=[31.6,31.6]
+            geom,_=self.check_fixture(root,a)
+            self.assertEqual(geom['status'],'FAIL',geom)
+            self.assertEqual(geom['observed'][1]['end'],'right')
+
+    def test_unmeasured_corner_radius_cannot_qualify_fit(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);a,_=self.qualification_fixture(root)
+            del a['tube_inner_corner_radii_both_ends_mm']
+            self.assertEqual(self.check_fixture(root,a)[0]['status'],'BLOCKED')
+
+    def test_missing_measurement_provenance_cannot_qualify_fit(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);a,_=self.qualification_fixture(root)
+            a['evidence_files']=[]
+            self.assertEqual(self.check_fixture(root,a)[0]['status'],'BLOCKED')
+
+    def test_oversized_measured_inner_corner_fails(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);a,_=self.qualification_fixture(root)
+            a['tube_inner_corner_radii_both_ends_mm'][0]=5
+            self.assertEqual(self.check_fixture(root,a)[0]['status'],'FAIL')
+
+    def test_wrong_coupon_envelope_fails(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);a,_=self.qualification_fixture(root)
+            a['selected_fit_coupon']['nominal_envelope_mm']=32.05
+            self.assertEqual(self.check_fixture(root,a)[0]['status'],'FAIL')
+
+    def test_complete_press_fit_evidence_is_checked_against_force_limits(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);a,evidence=self.qualification_fixture(root)
+            for key in ['printed_process_and_material','sustained_load_environment']:
+                a[key]=copy.deepcopy(evidence)
+            a['press_fit_insertion_and_retention']=dict(evidence,insertion_force_N_both_ends=[12,13],retention_force_N_both_ends=[8,9],maximum_insertion_force_N=20,minimum_retention_force_N=7)
+            self.assertEqual(tuple(x['status'] for x in self.check_fixture(root,a)),('PASS','PASS'))
+            a['press_fit_insertion_and_retention']['retention_force_N_both_ends'][1]=6
+            self.assertEqual(self.check_fixture(root,a)[1]['status'],'FAIL')
+            del a['press_fit_insertion_and_retention']['evidence_files']
+            self.assertEqual(self.check_fixture(root,a)[1]['status'],'BLOCKED')
 
     def test_nominal_core_has_real_clearance(self):
         r=fit.collision_check(self.core,self.tube)

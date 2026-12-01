@@ -32,3 +32,15 @@ Seat each beam end 30 mm into its bracket beyond the 2 mm root relief. Do not cr
 A named competent operator must retain dated records for material/print qualification, both-end dimensions, coupon choice, insertion and retention, sleeve projections, actual wall/anchors and complete assembly loading. The proposed 30 N proof level is three times the 10 N service force; a competent test plan must define directions, load footprint, duration, instrumentation and acceptable damage/permanent displacement. A short proof test does not establish long-term PETG creep or environmental life. Qualify sustained loading and the intended temperature, moisture and exposure conditions separately.
 
 Enter measured values and real evidence paths into the physical acceptance record. Do not convert a simulation result into a physical PASS. Preserve original observations and failures for the next version.
+
+### Recording fit qualification
+
+The fit checker reads `config/physical_acceptance.json` only after real parts have been measured. Keep missing observations `null`; never enter the values below from nominal CAD or this document.
+
+- `tube_openings_both_ends_mm`: two rows, one per end, each containing the minimum measured internal flat opening in the two transverse directions over the entire 30 mm insertion length.
+- `tube_inner_corner_radii_both_ends_mm`: two measured maximum inner corner radii, one per end, over that same insertion length. If any corner is larger, use the largest observed radius. Retain the actual measurement method and positions as evidence.
+- `selected_fit_coupon`: a structured `PASS` record with `operator`, `date`, `evidence_files`, `nominal_envelope_mm`, `measured_envelope_mm`, `measured_bracket_envelope_mm`, `same_print_batch_as_brackets: true`, and `fit_confirmed_both_ends: true`. The nominal coupon envelope must equal the design rib envelope.
+- `press_fit_insertion_and_retention`: a structured record with the same provenance fields, measured `insertion_force_N_both_ends` and `retention_force_N_both_ends` (each a two-number list), and preapproved positive `maximum_insertion_force_N` and `minimum_retention_force_N`. Set `status` from the real observations; preserve failure records.
+- `printed_process_and_material` and `sustained_load_environment`: separate evidenced records. Both are required before the press-fit gate can pass.
+
+At the top level, include the real `operator`, `test_date`, and `evidence_files` supporting tube measurements. Geometry uses the most restrictive measured opening and corner radius at each end. A qualifying measured fit applies only to that purchased tube and manufactured batch; it does not establish interchangeability across the entire catalogue tolerance range. A named engineer must approve test limits before the force tests and review the authenticity of the physical evidence.
